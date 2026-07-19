@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exemples — Le décès · TMK Performances</title>
+<style>
+  :root{--prune:#8C1E70;--prune-dark:#5E1349;--prune-light:#F4E6EE;--gris:#3C3C3C;
+    --accent:#C77BAA;--gris-moyen:#8A7A85;--trame:#E8DCE5;--fond:#FAF6F8;--blanc:#fff;--warn:#B5852A;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--fond);color:var(--gris);line-height:1.55}
+  .wrap{max-width:820px;margin:0 auto;padding:0 18px 60px}
+  header{background:var(--prune-dark);color:#fff;padding:26px 0 22px;margin-bottom:22px}
+  header .wrap{padding-bottom:0}
+  .brand{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  header h1{margin:.25rem 0 .35rem;font-size:1.5rem}
+  header p{margin:0;color:#EBD9E4;font-size:.95rem}
+  .badge{display:inline-flex;align-items:center;gap:.5em;margin-top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 13px;font-size:.8rem}
+  .badge .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .badge.live .dot{background:#7ED6A5}
+  .intro{background:var(--blanc);border:1px solid var(--trame);border-radius:12px;padding:16px 20px;margin-bottom:20px;font-size:.92rem}
+  .intro b{color:var(--prune-dark)}
+  .ex{background:var(--blanc);border:1px solid var(--trame);border-radius:14px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 3px rgba(94,19,73,.06)}
+  .ex-head{background:var(--prune);color:#fff;padding:12px 20px;font-weight:700;font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ex-head .tag{background:rgba(255,255,255,.2);border-radius:16px;padding:3px 11px;font-size:.75rem;font-weight:600}
+  .ex-body{padding:18px 20px}
+  .given{font-size:.9rem;margin-bottom:12px}
+  .given b{color:var(--prune-dark)}
+  .calc{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:10px 0}
+  .calc .line{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:.9rem;font-variant-numeric:tabular-nums;border-bottom:1px dashed #EEDFE9}
+  .calc .line:last-child{border-bottom:none}
+  .calc .lbl{color:var(--gris-moyen)}
+  .calc .val{font-weight:600;text-align:right}
+  .result-box{background:var(--prune-light);border-radius:10px;padding:14px 16px;margin-top:12px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .result-box .big{font-size:1.45rem;font-weight:800;color:var(--prune-dark)}
+  .result-box .lbl{font-size:.85rem;color:var(--gris-moyen)}
+  .flag{display:inline-block;background:#FBF3E2;color:#6b5111;border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:600;margin-top:8px}
+  footer{color:var(--gris-moyen);font-size:.78rem;text-align:center;margin-top:26px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">TMK Performances · CQP Prévoyance · Module 3</div>
+  <h1>Exemples — Le décès</h1>
+  <p>Quatre prestations de la Sécurité sociale, calculées avec les valeurs en vigueur.</p>
+  <div id="srcBadge" class="badge"><span class="dot"></span><span id="srcText">Chargement des paramètres…</span></div>
+</div></header>
+
+<div class="wrap">
+  <div class="intro">
+    Le régime de base verse un <b>capital décès</b> forfaitaire, partagé à parts égales entre ayants droit de même rang.
+    Si le décès est d'<b>origine professionnelle</b> (accident du travail ou maladie professionnelle), s'y ajoutent de
+    véritables <b>rentes d'ayant droit</b> (conjoint, orphelins), calculées sur le salaire annuel du défunt.
+  </div>
+  <div id="examples"></div>
+  <footer>
+    TMK Performances — Organisme de formation certifié Qualiopi.<br>
+    Montants issus de <code>parametres_prevoyance</code> (Supabase), actualisés à chaque revalorisation.
+    Exemples pédagogiques — ne se substituent pas au décompte des caisses.
+  </footer>
+</div>
+
+<script>
+const SUPABASE_URL="https://ibkvyjlglwufxvzxnysa.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_xUfZHSOHf4TnBRRyzU_qJA_TcXIMSKX";
+const DEFAULTS={deces_capital_forfait:4009,at_rente_conjoint:0.40,at_rente_orphelin:0.25,at_rente_orphelin_double:0.30};
+let P=Object.assign({},DEFAULTS),DATE_EFFET=null;
+const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const fmtDate=d=>{const[y,m,j]=d.split('-');return j+"/"+m+"/"+y;};
+
+async function load(){
+  const txt=document.getElementById('srcText'),badge=document.getElementById('srcBadge');
+  try{
+    const url=SUPABASE_URL+"/rest/v1/parametres_prevoyance?select=cle,valeur,date_effet&apikey="+encodeURIComponent(SUPABASE_ANON_KEY);
+    const r=await fetch(url); if(!r.ok) throw 0;
+    (await r.json()).forEach(o=>{P[o.cle]=Number(o.valeur);if(o.date_effet&&(!DATE_EFFET||o.date_effet>DATE_EFFET))DATE_EFFET=o.date_effet;});
+    badge.classList.add('live'); txt.textContent="Valeurs à jour depuis Supabase"+(DATE_EFFET?" · effet au "+fmtDate(DATE_EFFET):"");
+  }catch(e){ txt.textContent="Valeurs par défaut — Supabase non connecté"; }
+  render();
+}
+
+function render(){
+  // 1. Capital décès partagé
+  const nBenef=3, part=P.deces_capital_forfait/nBenef;
+  const ex1=`<div class="ex"><div class="ex-head"><span>Exemple 1 — Partage du capital décès</span><span class="tag">Régime de base</span></div>
+    <div class="ex-body">
+      <div class="given">Un assuré salarié décède en laissant <b>3 enfants</b> à charge, tous bénéficiaires de <b>même rang</b>.</div>
+      <div class="calc">
+        <div class="line"><span class="lbl">Capital décès forfaitaire</span><span class="val">${eur(P.deces_capital_forfait)}</span></div>
+        <div class="line"><span class="lbl">Partage à parts égales ÷ 3</span><span class="val">${eur(part)}</span></div>
+      </div>
+      <div class="result-box"><span class="lbl">Part de chaque enfant</span><span class="big">${eur(part)}</span></div>
+      <span class="flag">Le capital est forfaitaire : il ne dépend pas du salaire du défunt.</span>
+    </div></div>`;
+
+  // 2. Rente de conjoint AT/MP
+  const salAnnuel=30000, renteC=salAnnuel*P.at_rente_conjoint, renteCmois=renteC/12;
+  const ex2=`<div class="ex"><div class="ex-head"><span>Exemple 2 — Rente de conjoint (AT/MP)</span><span class="tag">Décès professionnel</span></div>
+    <div class="ex-body">
+      <div class="given">Le décès résulte d'un <b>accident du travail</b>. Le salaire annuel du défunt était de <b>${eur(salAnnuel)}</b>.</div>
+      <div class="calc">
+        <div class="line"><span class="lbl">Rente de conjoint = ${(P.at_rente_conjoint*100).toFixed(0)} % du salaire annuel</span><span class="val">${eur(renteC)} / an</span></div>
+        <div class="line"><span class="lbl">Soit par mois (÷ 12)</span><span class="val">${eur(renteCmois)}</span></div>
+      </div>
+      <div class="result-box"><span class="lbl">Rente mensuelle du conjoint</span><span class="big">${eur(renteCmois)}</span></div>
+      <span class="flag">En AT/MP, la famille perçoit un revenu — pas seulement un capital.</span>
+    </div></div>`;
+
+  // 3. Rente d'orphelin AT/MP (orphelin de père et mère)
+  const salO=30000, renteO=salO*P.at_rente_orphelin_double, renteOmois=renteO/12;
+  const ex3=`<div class="ex"><div class="ex-head"><span>Exemple 3 — Rente d'orphelin (AT/MP)</span><span class="tag">Décès professionnel</span></div>
+    <div class="ex-body">
+      <div class="given">Décès par <b>accident du travail</b>. Un enfant est <b>orphelin de père et de mère</b>. Salaire annuel du défunt : <b>${eur(salO)}</b>.</div>
+      <div class="calc">
+        <div class="line"><span class="lbl">Orphelin de père ET mère : ${(P.at_rente_orphelin_double*100).toFixed(0)} % du salaire annuel</span><span class="val">${eur(renteO)} / an</span></div>
+        <div class="line"><span class="lbl">Soit par mois (÷ 12)</span><span class="val">${eur(renteOmois)}</span></div>
+      </div>
+      <div class="result-box"><span class="lbl">Rente mensuelle de l'orphelin</span><span class="big">${eur(renteOmois)}</span></div>
+      <span class="flag">Rente d'orphelin AT/MP : 25 % (1er/2e), 20 % (dès le 3e), 30 % si orphelin de ses deux parents.</span>
+    </div></div>`;
+
+  document.getElementById('examples').innerHTML=ex1+ex2+ex3;
+}
+load();
+</script>
+</body>
+</html>
