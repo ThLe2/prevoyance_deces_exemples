@@ -48,9 +48,9 @@
 
 <div class="wrap">
   <div class="intro">
-    Le régime de base verse un <b>capital décès</b> forfaitaire, partagé à parts égales entre ayants droit de même rang.
-    Si le décès est d'<b>origine professionnelle</b> (accident du travail ou maladie professionnelle), s'y ajoutent de
-    véritables <b>rentes d'ayant droit</b> (conjoint, orphelins), calculées sur le salaire annuel du défunt.
+    En cas de décès (cadre général, hors accident du travail), le régime de base verse un <b>capital décès</b>
+    forfaitaire — un montant unique, indépendant du salaire. Il est attribué aux <b>ayants droit</b> selon un
+    ordre de priorité, partagé à parts égales entre bénéficiaires de même rang, et versé sur demande.
   </div>
   <div id="examples"></div>
   <footer>
@@ -63,7 +63,7 @@
 <script>
 const SUPABASE_URL="https://ibkvyjlglwufxvzxnysa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xUfZHSOHf4TnBRRyzU_qJA_TcXIMSKX";
-const DEFAULTS={deces_capital_forfait:4009,at_rente_conjoint:0.40,at_rente_orphelin:0.25,at_rente_orphelin_double:0.30};
+const DEFAULTS={deces_capital_forfait:4009};
 let P=Object.assign({},DEFAULTS),DATE_EFFET=null;
 const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const fmtDate=d=>{const[y,m,j]=d.split('-');return j+"/"+m+"/"+y;};
@@ -82,9 +82,9 @@ async function load(){
 function render(){
   // 1. Capital décès partagé
   const nBenef=3, part=P.deces_capital_forfait/nBenef;
-  const ex1=`<div class="ex"><div class="ex-head"><span>Exemple 1 — Partage du capital décès</span><span class="tag">Régime de base</span></div>
+  const ex1=`<div class="ex"><div class="ex-head"><span>Exemple 1 — Partage entre bénéficiaires de même rang</span><span class="tag">Régime général</span></div>
     <div class="ex-body">
-      <div class="given">Un assuré salarié décède en laissant <b>3 enfants</b> à charge, tous bénéficiaires de <b>même rang</b>.</div>
+      <div class="given">Un assuré décède en laissant <b>3 enfants</b> à charge, tous bénéficiaires de <b>même rang</b>.</div>
       <div class="calc">
         <div class="line"><span class="lbl">Capital décès forfaitaire</span><span class="val">${eur(P.deces_capital_forfait)}</span></div>
         <div class="line"><span class="lbl">Partage à parts égales ÷ 3</span><span class="val">${eur(part)}</span></div>
@@ -93,30 +93,28 @@ function render(){
       <span class="flag">Le capital est forfaitaire : il ne dépend pas du salaire du défunt.</span>
     </div></div>`;
 
-  // 2. Rente de conjoint AT/MP
-  const salAnnuel=30000, renteC=salAnnuel*P.at_rente_conjoint, renteCmois=renteC/12;
-  const ex2=`<div class="ex"><div class="ex-head"><span>Exemple 2 — Rente de conjoint (AT/MP)</span><span class="tag">Décès professionnel</span></div>
+  // 2. Bénéficiaire unique
+  const ex2=`<div class="ex"><div class="ex-head"><span>Exemple 2 — Un seul bénéficiaire prioritaire</span><span class="tag">Régime général</span></div>
     <div class="ex-body">
-      <div class="given">Le décès résulte d'un <b>accident du travail</b>. Le salaire annuel du défunt était de <b>${eur(salAnnuel)}</b>.</div>
+      <div class="given">Un assuré décède en laissant un <b>conjoint</b> à charge, seul bénéficiaire prioritaire.</div>
       <div class="calc">
-        <div class="line"><span class="lbl">Rente de conjoint = ${(P.at_rente_conjoint*100).toFixed(0)} % du salaire annuel</span><span class="val">${eur(renteC)} / an</span></div>
-        <div class="line"><span class="lbl">Soit par mois (÷ 12)</span><span class="val">${eur(renteCmois)}</span></div>
+        <div class="line"><span class="lbl">Capital décès forfaitaire</span><span class="val">${eur(P.deces_capital_forfait)}</span></div>
+        <div class="line"><span class="lbl">Un seul bénéficiaire : aucun partage</span><span class="val">${eur(P.deces_capital_forfait)}</span></div>
       </div>
-      <div class="result-box"><span class="lbl">Rente mensuelle du conjoint</span><span class="big">${eur(renteCmois)}</span></div>
-      <span class="flag">En AT/MP, la famille perçoit un revenu — pas seulement un capital.</span>
+      <div class="result-box"><span class="lbl">Capital perçu par le conjoint</span><span class="big">${eur(P.deces_capital_forfait)}</span></div>
+      <span class="flag">Le capital doit être demandé (formulaire) dans le mois : il n'est jamais versé automatiquement.</span>
     </div></div>`;
 
-  // 3. Rente d'orphelin AT/MP (orphelin de père et mère)
-  const salO=30000, renteO=salO*P.at_rente_orphelin_double, renteOmois=renteO/12;
-  const ex3=`<div class="ex"><div class="ex-head"><span>Exemple 3 — Rente d'orphelin (AT/MP)</span><span class="tag">Décès professionnel</span></div>
+  // 3. Priorité de rang
+  const ex3=`<div class="ex"><div class="ex-head"><span>Exemple 3 — Priorité de rang</span><span class="tag">Régime général</span></div>
     <div class="ex-body">
-      <div class="given">Décès par <b>accident du travail</b>. Un enfant est <b>orphelin de père et de mère</b>. Salaire annuel du défunt : <b>${eur(salO)}</b>.</div>
+      <div class="given">Le défunt laisse un <b>conjoint</b> à charge (prioritaire) et un <b>frère</b> (non prioritaire). Le conjoint se manifeste dans le délai d'un mois.</div>
       <div class="calc">
-        <div class="line"><span class="lbl">Orphelin de père ET mère : ${(P.at_rente_orphelin_double*100).toFixed(0)} % du salaire annuel</span><span class="val">${eur(renteO)} / an</span></div>
-        <div class="line"><span class="lbl">Soit par mois (÷ 12)</span><span class="val">${eur(renteOmois)}</span></div>
+        <div class="line"><span class="lbl">Le conjoint est prioritaire</span><span class="val">prime sur le frère</span></div>
+        <div class="line"><span class="lbl">Capital versé en totalité au conjoint</span><span class="val">${eur(P.deces_capital_forfait)}</span></div>
       </div>
-      <div class="result-box"><span class="lbl">Rente mensuelle de l'orphelin</span><span class="big">${eur(renteOmois)}</span></div>
-      <span class="flag">Rente d'orphelin AT/MP : 25 % (1er/2e), 20 % (dès le 3e), 30 % si orphelin de ses deux parents.</span>
+      <div class="result-box"><span class="lbl">Capital perçu par le conjoint</span><span class="big">${eur(P.deces_capital_forfait)}</span></div>
+      <span class="flag">Les non prioritaires (ici le frère) ne perçoivent rien tant qu'un prioritaire se manifeste dans le mois.</span>
     </div></div>`;
 
   document.getElementById('examples').innerHTML=ex1+ex2+ex3;
